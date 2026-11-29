@@ -260,7 +260,7 @@ jobs:
       - name: Pruebas de API con Newman (colección de Postman, éxito y error de cada endpoint)
         run: |
           status=0
-          newman runapp/tests-api/petshop.postman_collection.json --working-dir app/tests-api \
+          newman run app/tests-api/petshop.postman_collection.json --working-dir app/tests-api \
             --reporters cli,junit,json --reporter-junit-export newman-resultado.xml --reporter-json-export newman-resultado.json || status=$?
           # Cada aserción fallida queda como anotación (solicitud, qué se esperaba y qué código respondió)
           python3 - <<'PY'
