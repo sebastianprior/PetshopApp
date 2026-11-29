@@ -13,8 +13,20 @@ DOCS_TESTING = ROOT / "docs" / "testing"
 HOST = "127.0.0.1"                                   # solo local: el panel nunca escucha en la red
 PORT = int(os.environ.get("QA_DASHBOARD_PORT", "8765"))
 
-GITHUB_REPO = os.environ.get("QA_GITHUB_REPO", "sebastianprior/PetshopApp")   # repositorio público donde corre el CI
-SONAR_PROJECT = os.environ.get("QA_SONAR_PROJECT", "sebastianprior_PetshopApp")
+def _sonar_project_key():
+    """El proyecto de SonarCloud se lee de sonar-project.properties, para que el panel siempre siga al repositorio."""
+    try:
+        for line in (ROOT / "sonar-project.properties").read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("sonar.projectKey="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return "sebastianprior_PetshopApp"
+
+
+# Repositorio público de cuyo CI se muestran los runs. Se puede cambiar sin tocar código: QA_GITHUB_REPO=JuanBPeiretti/PetshopApp
+GITHUB_REPO = os.environ.get("QA_GITHUB_REPO", "sebastianprior/PetshopApp")
+SONAR_PROJECT = os.environ.get("QA_SONAR_PROJECT") or _sonar_project_key()
 
 STALE_HOURS = 24                                     # una evidencia más vieja que esto se marca como «desactualizada»
 KEEP_RUNS_PER_TASK = 5

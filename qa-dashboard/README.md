@@ -83,7 +83,7 @@ Todo vive en `catalog.json` (tareas, apartados, criterios SEC). Después, `pytho
 ## Pruebas del propio panel
 
 ```powershell
-python -m unittest discover -s qa-dashboard/tests
+python -m unittest discover -s qa-dashboard/tests -t qa-dashboard
 ```
 
 Verifican la lista blanca, el filtrado del entorno, el enmascarado, la guardia de URL local, la ejecución y cancelación reales, los
