@@ -15,6 +15,12 @@ Cada archivo se escribió con los resultados reales de las corridas del CI (`.gi
 
 Pendientes que no se resuelven desde el código: SonarCloud (`SONAR_TOKEN` y captura del Quality Gate), tag `v1.0-final` en `main`, Jira (casos y defectos con estado real). El [manual de usuario](../manual-de-usuario.md) está en `docs/`.
 
+## QA Dashboard y guía de comandos
+
+- **QA Dashboard** (centro de control local para ejecutar y explicar las pruebas): `python qa-dashboard/server.py --abrir`. Muestra, para cada
+  apartado, qué se prueba, el comando real, lo esperado y el resultado real de la última ejecución. Ver [qa-dashboard/README.md](../../qa-dashboard/README.md).
+- **[Guía de comandos](guia-de-comandos.md)**: cada prueba, con su comando exacto para PowerShell y Bash. Se genera del mismo catálogo que usa el panel.
+
 ## Cómo reproducir todo
 
 ```bash

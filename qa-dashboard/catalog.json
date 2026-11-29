@@ -1,0 +1,349 @@
+{
+  "_nota": "Catálogo del QA Dashboard: lo único que el panel puede ejecutar y mostrar. Las tareas son una lista blanca (el navegador solo envía el id de una tarea, nunca un comando). Los resultados NO están acá: salen de los reportes reales que generan las herramientas.",
+
+  "evidencias": {
+    "surefire": "app/target/surefire-reports",
+    "jacoco": "app/target/site/jacoco",
+    "pit": "app/target/pit-reports",
+    "playwright": "app/src/app/playwright-report",
+    "docs": "docs/testing",
+    "resultados": "qa-dashboard/resultados"
+  },
+
+  "tareas": {
+    "backend-test": {
+      "titulo": "Todas las pruebas del backend",
+      "cwd": "app",
+      "argv": ["{MVNW}", "-B", "test", "-Djacoco.append=false"],
+      "timeout_s": 1800,
+      "lock": "maven",
+      "nota": "Genera los reportes de Surefire y actualiza el informe de cobertura de JaCoCo. Las pruebas que necesitan Docker se omiten si Docker no está."
+    },
+    "backend-verify": {
+      "titulo": "Pruebas + control de cobertura (JaCoCo)",
+      "cwd": "app",
+      "argv": ["{MVNW}", "-B", "verify", "-Djacoco.append=false"],
+      "timeout_s": 2400,
+      "lock": "maven",
+      "nota": "Es lo mismo que corre el CI: falla si la cobertura de la capa de negocio baja de los mínimos del pom.xml."
+    },
+    "pit": {
+      "titulo": "Pruebas de mutación (PIT)",
+      "cwd": "app",
+      "argv": ["{MVNW}", "-B", "test-compile", "org.pitest:pitest-maven:mutationCoverage"],
+      "timeout_s": 3600,
+      "lock": "maven",
+      "nota": "Tarda varios minutos: cambia el código de la capa de negocio y comprueba que algún test falle."
+    },
+    "backend-integracion": {
+      "titulo": "Pruebas de integración (broker real, SOAP, base de datos)",
+      "cwd": "app",
+      "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=BrokerResilienceTest,BrokerSecurityTest,VentaEventsJmsTest,RepositoriosMySqlTest,PagosSoapTest"],
+      "timeout_s": 900,
+      "lock": "maven",
+      "nota": "RepositoriosMySqlTest usa MySQL real con Testcontainers: sin Docker queda omitida y se muestra como tal."
+    },
+    "backend-resiliencia": {
+      "titulo": "Resiliencia de SOAP y Artemis",
+      "cwd": "app",
+      "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=SoapTimeoutSecI01Test,PagosSoapTest,BrokerResilienceTest,BrokerSecurityTest,VentaEventsJmsTest"],
+      "timeout_s": 900,
+      "lock": "maven",
+      "nota": "Incluye una pasarela SOAP simulada que no responde (espera los 5 s reales del timeout)."
+    },
+    "sec-all": {
+      "titulo": "Los 10 criterios SEC",
+      "cwd": "app",
+      "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=LoginRateLimitSec01Test,PasswordStorageSec02Test,JwtAccessSec03HttpTest,RefreshRevocationSec04Test,RoleAccessSec05Test,OrderIsolationSec06Test,SoapTimeoutSecI01Test,MessagingDataProtectionSecI02Test,ProfileDtoSecD01Test,AuthLogsSecD02Test"],
+      "timeout_s": 900,
+      "lock": "maven"
+    },
+    "sec-w01": { "titulo": "SEC-W01 Límite de intentos de login", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=LoginRateLimitSec01Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-w02": { "titulo": "SEC-W02 Contraseñas con bcrypt", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=PasswordStorageSec02Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-w03": { "titulo": "SEC-W03 Access tokens JWT", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=JwtAccessSec03HttpTest"], "timeout_s": 600, "lock": "maven" },
+    "sec-w04": { "titulo": "SEC-W04 Revocación del refresh token", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=RefreshRevocationSec04Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-w05": { "titulo": "SEC-W05 Control de acceso por rol", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=RoleAccessSec05Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-w06": { "titulo": "SEC-W06 Aislamiento de pedidos", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=OrderIsolationSec06Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-i01": { "titulo": "SEC-I01 Fallas de la pasarela SOAP", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=SoapTimeoutSecI01Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-i02": { "titulo": "SEC-I02 Datos en la mensajería Artemis", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=MessagingDataProtectionSecI02Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-d01": { "titulo": "SEC-D01 Datos personales mínimos (DTO)", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=ProfileDtoSecD01Test"], "timeout_s": 600, "lock": "maven" },
+    "sec-d02": { "titulo": "SEC-D02 Secretos en los logs", "cwd": "app", "argv": ["{MVNW}", "-B", "test", "-Djacoco.skip=true", "-Dtest=AuthLogsSecD02Test"], "timeout_s": 600, "lock": "maven" },
+
+    "e2e": {
+      "titulo": "E2E con Playwright (navegador real)",
+      "cwd": "app/src/app",
+      "argv": ["{PLAYWRIGHT}", "test", "--reporter=list,json,html"],
+      "env": { "PLAYWRIGHT_JSON_OUTPUT_NAME": "{RESULTS}/e2e/playwright.json", "PLAYWRIGHT_HTML_OPEN": "never", "PW_CHANNEL": "{PW_CHANNEL}" },
+      "timeout_s": 1800,
+      "lock": "navegador",
+      "requiere": ["api", "tienda"],
+      "binarios": ["{PLAYWRIGHT}"],
+      "advertencia": "Crea pedidos y usuarios de prueba en la base LOCAL. Necesita la tienda (5173), la API (8080) y MySQL levantados por vos."
+    },
+    "sonda": {
+      "titulo": "Sonda de seguridad y resiliencia de la API",
+      "cwd": "@resultados/sonda",
+      "argv": ["{PYTHON}", "{ROOT}/app/tests-api/sonda_seguridad.py", "sonda-resultado.json"],
+      "timeout_s": 900,
+      "lock": "api",
+      "requiere": ["api"],
+      "advertencia": "Ataca la API LOCAL con datos ficticios (BOLA, JWT alterado, inyección, XXE, fuerza bruta). Nunca contra la API publicada."
+    },
+    "concurrencia": {
+      "titulo": "Concurrencia de stock (12 compradores)",
+      "cwd": "@resultados/concurrencia",
+      "argv": ["{PYTHON}", "{ROOT}/app/tests-api/concurrencia_stock.py"],
+      "timeout_s": 600,
+      "lock": "api",
+      "requiere": ["api"],
+      "advertencia": "Modifica el stock de un producto de la base LOCAL para comprobar que no se vende de más."
+    },
+    "newman": {
+      "titulo": "API con Newman (colección de Postman)",
+      "cwd": "app/tests-api",
+      "argv": ["newman", "run", "{ROOT}/app/tests-api/petshop.postman_collection.json", "--working-dir", "{ROOT}/app/tests-api", "--reporters", "cli,json", "--reporter-json-export", "{RESULTS}/newman/newman.json"],
+      "timeout_s": 900,
+      "lock": "api",
+      "requiere": ["api"],
+      "binarios": ["newman"],
+      "advertencia": "Necesita Newman instalado (npm install --global --ignore-scripts newman@6.2.1)."
+    },
+    "k6": {
+      "titulo": "Carga con k6 (50 usuarios, 5 minutos)",
+      "cwd": "app/tests-api",
+      "argv": ["k6", "run", "-e", "VUS=50", "-e", "DURATION=5m", "--summary-export={RESULTS}/k6/carga.json", "{ROOT}/app/tests-api/carga.k6.js"],
+      "timeout_s": 900,
+      "lock": "api",
+      "requiere": ["api"],
+      "binarios": ["k6"],
+      "ok_exit_codes": [0, 99],
+      "advertencia": "Genera carga real sobre la API LOCAL durante 5 minutos."
+    },
+    "npm-audit": {
+      "titulo": "Dependencias de la tienda (npm audit)",
+      "cwd": "app/src/app",
+      "argv": ["{NPM}", "audit", "--omit=dev", "--json"],
+      "timeout_s": 300,
+      "lock": "npm",
+      "stdout_only": true,
+      "ok_exit_codes": [0, 1],
+      "nota": "Consulta el registro de npm (necesita internet). Código 1 significa «se encontraron vulnerabilidades»: la ejecución fue válida."
+    }
+  },
+
+  "criterios_sec": [
+    {
+      "id": "SEC-W01", "titulo": "Límite de intentos de autenticación", "tarea": "sec-w01", "clase": "LoginRateLimitSec01Test",
+      "dado": "un usuario de prueba sin la cuenta bloqueada",
+      "cuando": "realiza 5 intentos de login incorrectos dentro de 15 minutos",
+      "entonces": "el siguiente intento recibe HTTP 429 y la cuenta queda limitada durante 15 minutos",
+      "hallazgos": ["Una cuenta deshabilitada responde 403 (distinto del 401 genérico) y revela que existe.", "El bloqueo es por email: quien conozca un email puede bloquear a esa persona 15 minutos."]
+    },
+    {
+      "id": "SEC-W02", "titulo": "Almacenamiento seguro de contraseñas", "tarea": "sec-w02", "clase": "PasswordStorageSec02Test",
+      "dado": "un usuario ficticio que se registra con una contraseña válida",
+      "cuando": "el sistema almacena sus credenciales",
+      "entonces": "la contraseña queda protegida con bcrypt con sal, nunca en texto plano ni en los logs",
+      "hallazgos": ["La política cuenta caracteres pero bcrypt limita a 72 bytes: una contraseña de 40 «ñ» da error 500.", "Longitud mínima de 6 caracteres (OWASP recomienda 8)."]
+    },
+    {
+      "id": "SEC-W03", "titulo": "Vencimiento y validación de access tokens JWT", "tarea": "sec-w03", "clase": "JwtAccessSec03HttpTest",
+      "dado": "un usuario autenticado que recibe un access token",
+      "cuando": "usa un token vencido, inválido o alterado en una ruta protegida",
+      "entonces": "la API responde HTTP 401 y no devuelve información protegida (duración máxima 15 minutos)",
+      "hallazgos": ["Un access token ya emitido sigue valiendo hasta vencer (máx. 15 min) aunque se cierre sesión o se desactive la cuenta."]
+    },
+    {
+      "id": "SEC-W04", "titulo": "Revocación del refresh token tras el logout", "tarea": "sec-w04", "clase": "RefreshRevocationSec04Test",
+      "dado": "un usuario con un refresh token válido",
+      "cuando": "hace POST /api/auth/logout y luego usa ese refresh token en /api/auth/refresh",
+      "entonces": "el servidor responde HTTP 401 y no emite credenciales nuevas",
+      "hallazgos": ["El logout no invalida el access token vigente (hasta 15 min).", "Reutilizar un refresh token revocado cierra todas las sesiones de esa persona (es a propósito: detección de robo)."]
+    },
+    {
+      "id": "SEC-W05", "titulo": "Control de acceso según el rol", "tarea": "sec-w05", "clase": "RoleAccessSec05Test",
+      "dado": "un usuario autenticado con rol CUSTOMER",
+      "cuando": "consulta GET /api/orders, reservado a administradores",
+      "entonces": "el servidor responde HTTP 403 y no devuelve información de los pedidos",
+      "hallazgos": ["El rol sale del token firmado, no de la base: un administrador degradado conserva el rol hasta 15 minutos."]
+    },
+    {
+      "id": "SEC-W06", "titulo": "Aislamiento de pedidos entre clientes", "tarea": "sec-w06", "clase": "OrderIsolationSec06Test",
+      "dado": "dos clientes autenticados, A y B, con pedidos distintos",
+      "cuando": "B consulta GET /api/orders/me",
+      "entonces": "recibe únicamente sus pedidos, sin información de A",
+      "hallazgos": ["Los pedidos de invitado dependen del header X-Guest-Id, que no está firmado.", "Los ids de pedido son consecutivos; los protege la validación de propiedad (404 si no es suyo)."]
+    },
+    {
+      "id": "SEC-I01", "titulo": "Fallas de la integración SOAP de pagos", "tarea": "sec-i01", "clase": "SoapTimeoutSecI01Test",
+      "dado": "un cliente ficticio que realiza una compra",
+      "cuando": "la pasarela SOAP supera el timeout configurado o no responde",
+      "entonces": "no se confirma el pago por error ni queda un pedido inconsistente",
+      "hallazgos": ["Checkout y lectura SOAP valen lo mismo (5 s) a propósito: cancelar el hilo no interrumpe una lectura de red.", "No se probó una pasarela que aprueba después del timeout (la reconciliación existe en el código)."]
+    },
+    {
+      "id": "SEC-I02", "titulo": "Protección de datos en la mensajería Artemis", "tarea": "sec-i02", "clase": "MessagingDataProtectionSecI02Test",
+      "dado": "una operación de venta que genera un evento",
+      "cuando": "se publica en una cola de Artemis (broker real de prueba)",
+      "entonces": "el mensaje contiene solo lo necesario, sin contraseñas, hashes ni tokens",
+      "hallazgos": ["En compras de invitado el userId del evento es guest:<X-Guest-Id>, un identificador con poder de acceso al pedido.", "Con ARTEMIS_PERSISTENT los mensajes quedan en disco sin cifrar."]
+    },
+    {
+      "id": "SEC-D01", "titulo": "Exposición mínima de datos mediante DTOs", "tarea": "sec-d01", "clase": "ProfileDtoSecD01Test",
+      "dado": "un usuario autenticado",
+      "cuando": "consulta GET /api/auth/me",
+      "entonces": "recibe solo los campos autorizados de su perfil, nunca contraseña, hash ni tokens",
+      "hallazgos": ["User.password no tiene @JsonIgnore: la protección depende del DTO (hoy ningún endpoint devuelve la entidad)."]
+    },
+    {
+      "id": "SEC-D02", "titulo": "Secretos en los logs", "tarea": "sec-d02", "clase": "AuthLogsSecD02Test",
+      "dado": "un usuario ficticio que realiza operaciones de autenticación",
+      "cuando": "el sistema genera registros en login, refresh, logout y rechazos",
+      "entonces": "los logs no contienen contraseñas, access tokens, refresh tokens ni claves",
+      "hallazgos": ["Con nivel DEBUG o TRACE, Spring MVC (no el código del proyecto) escribe cuerpos de pedidos con contraseñas y tokens; la aplicación publicada usa INFO."]
+    }
+  ],
+
+  "secciones": [
+    {
+      "id": "junit", "numero": 1, "titulo": "Tests unitarios JUnit", "tipo": "surefire_all",
+      "que": "La lógica del backend aislada: servicios, controladores, validadores, seguridad y la máquina de estados de la venta, con sus colaboradores simulados.",
+      "por_que": "Avisan en segundos si un cambio rompió una regla de negocio, sin base de datos ni red. Son la primera red de seguridad antes de integrar.",
+      "herramienta": "JUnit 5, Mockito y AssertJ, ejecutados por Maven Surefire",
+      "esperado": "0 fallos y 0 errores en todas las clases de prueba. Las pruebas que necesitan Docker pueden figurar como omitidas.",
+      "guion": "Corremos toda la suite del backend. Lo importante no es cuántas pruebas hay sino que ninguna falle y que las omitidas estén explicadas.",
+      "tareas": ["backend-test"],
+      "evidencia": [{ "etiqueta": "Carpeta de reportes Surefire (XML)", "clave": "surefire", "ruta": "" }]
+    },
+    {
+      "id": "integracion", "numero": 2, "titulo": "Tests de integración", "tipo": "surefire_clases",
+      "que": "El sistema con piezas reales: un broker Artemis real embebido, la pasarela SOAP real contra un servidor simulado y, cuando hay Docker, MySQL real.",
+      "por_que": "Los simulacros no tienen carreras, timeouts ni colas: hay defectos que solo aparecen con el componente de verdad (la sobreventa de stock fue uno).",
+      "herramienta": "JUnit 5 con Artemis embebido, servidor HTTP local y Testcontainers (MySQL)",
+      "esperado": "Todas las clases ejecutadas con 0 fallos. Una clase omitida por falta de Docker se informa como omitida, nunca como aprobada.",
+      "guion": "Estas pruebas usan el broker de mensajes de verdad. La de MySQL necesita Docker: si no está, el panel lo dice en lugar de darla por buena.",
+      "clases": ["BrokerResilienceTest", "BrokerSecurityTest", "VentaEventsJmsTest", "RepositoriosMySqlTest", "PagosSoapTest"],
+      "tareas": ["backend-integracion"],
+      "evidencia": [{ "etiqueta": "Carpeta de reportes Surefire (XML)", "clave": "surefire", "ruta": "" }]
+    },
+    {
+      "id": "seguridad", "numero": 3, "titulo": "Los 10 criterios SEC de seguridad", "tipo": "sec",
+      "que": "Diez criterios de seguridad escritos como DADO / CUANDO / ENTONCES: autenticación, tokens, roles, aislamiento de datos, pasarela SOAP, mensajería, DTOs y logs.",
+      "por_que": "Cada criterio es una promesa de seguridad verificable: un test que falla si alguien rompe la regla. Los hallazgos documentan qué queda como riesgo aceptado.",
+      "herramienta": "JUnit 5, MockMvc y Logback (captura de logs), con un broker Artemis real en SEC-I02",
+      "esperado": "Los 10 tests pasan. Los hallazgos se declaran (no se ocultan).",
+      "guion": "Cada fila es una regla de seguridad con su test. El estado sale de la última ejecución real; los hallazgos son lo que encontramos y decidimos declarar.",
+      "tareas": ["sec-all"],
+      "evidencia": [{ "etiqueta": "Carpeta de reportes Surefire (XML)", "clave": "surefire", "ruta": "" }]
+    },
+    {
+      "id": "e2e", "numero": 4, "titulo": "Tests E2E con Playwright", "tipo": "playwright",
+      "que": "Recorridos completos con un navegador real: catálogo, compra de invitado, pago rechazado, ingreso, administración, ayuda, responsive y accesibilidad.",
+      "por_que": "Prueban lo que ve la persona usuaria, de la tienda a la base de datos. Detectan fallas de integración que las pruebas unitarias no pueden ver.",
+      "herramienta": "Playwright (Chromium) y axe-core para accesibilidad",
+      "esperado": "Todas las pruebas pasan, sin reintentos (una prueba inestable tiene que verse, no taparse).",
+      "guion": "Esto necesita el sistema completo levantado. El panel lo verifica antes de empezar y se niega a correr contra cualquier cosa que no sea local.",
+      "tareas": ["e2e"],
+      "ci_jobs": [{ "workflow": "CI", "job": "Sistema completo" }],
+      "evidencia": [{ "etiqueta": "Reporte HTML de Playwright", "clave": "playwright", "ruta": "index.html" }]
+    },
+    {
+      "id": "cobertura", "numero": 5, "titulo": "Reportes de cobertura JaCoCo", "tipo": "jacoco",
+      "que": "Qué porcentaje de líneas y de ramas de la capa de negocio (services y pagos) ejecutan las pruebas.",
+      "por_que": "Un código que ninguna prueba ejecuta no está protegido. El build falla si la cobertura baja de los mínimos, así no se degrada sin que nadie lo note.",
+      "herramienta": "JaCoCo (plugin de Maven)",
+      "esperado": "Líneas ≥ {lineas}% y ramas ≥ {ramas}% en la capa de negocio (umbrales leídos del pom.xml).",
+      "guion": "Los umbrales no los pusimos acá: se leen del pom.xml, que es lo que hace fallar al build.",
+      "tareas": ["backend-verify"],
+      "evidencia": [{ "etiqueta": "Informe HTML de JaCoCo", "clave": "jacoco", "ruta": "index.html" }]
+    },
+    {
+      "id": "mutacion", "numero": 6, "titulo": "Mutation testing con PIT", "tipo": "pit",
+      "que": "PIT cambia el código de la capa de negocio (invierte condiciones, cambia límites, borra llamadas) y comprueba que al menos un test lo detecte.",
+      "por_que": "La cobertura mide qué código se ejecuta, no si los tests verifican algo. La mutación mide si los tests realmente notan un error.",
+      "herramienta": "PIT (Pitest) con el plugin de JUnit 5",
+      "esperado": "Puntaje de mutación ≥ {mutacion}% (umbral leído del pom.xml).",
+      "guion": "Si cambiamos el código a propósito, ¿alguna prueba se queja? Ese porcentaje es el de mutantes que los tests detectaron.",
+      "tareas": ["pit"],
+      "ci_jobs": [{ "workflow": "CI", "job": "Pruebas de mutación" }],
+      "evidencia": [{ "etiqueta": "Informe HTML de PIT", "clave": "pit", "ruta": "index.html" }]
+    },
+    {
+      "id": "sonar", "numero": 7, "titulo": "Quality Gate de SonarCloud", "tipo": "sonar",
+      "que": "El análisis estático de calidad y seguridad del código: bugs, vulnerabilidades, code smells, duplicación y cobertura sobre el código nuevo.",
+      "por_que": "La entrega final exige el Quality Gate aprobado. Es una segunda opinión automática e independiente de nuestros propios tests.",
+      "herramienta": "SonarCloud, ejecutado por el CI con un token (el panel solo lee el resultado público)",
+      "esperado": "Quality Gate en estado OK.",
+      "guion": "El panel consulta la API pública de Sonar. Hoy no hay análisis todavía y lo mostramos como pendiente en lugar de inventar un resultado.",
+      "tareas": [],
+      "evidencia": []
+    },
+    {
+      "id": "rendimiento", "numero": 8, "titulo": "Pruebas de rendimiento", "tipo": "ci_jobs",
+      "que": "50 usuarios simultáneos durante 5 minutos sobre catálogo, login y checkout.",
+      "por_que": "Un sistema que pasa todos los tests pero se cae con carga real no sirve. Esto mide la latencia (p95) y la tasa de errores.",
+      "herramienta": "k6 (en el CI se ejecuta con Docker)",
+      "esperado": "p95 < 500 ms y errores < 1 %. El job del CI termina en verde.",
+      "guion": "Corre en el CI contra el sistema completo en Docker. Acá mostramos el resultado de ese job; localmente hace falta k6 instalado.",
+      "tareas": ["k6"],
+      "ci_jobs": [{ "workflow": "CI", "job": "Carga" }],
+      "evidencia": []
+    },
+    {
+      "id": "resiliencia", "numero": 9, "titulo": "Resiliencia SOAP y Artemis", "tipo": "surefire_clases",
+      "que": "Qué pasa cuando la pasarela de pagos no responde (timeout de 5 s), cuando el broker falla, cuando un mensaje se repite o va a la cola de mensajes muertos.",
+      "por_que": "En producción las cosas fallan. Lo importante es que no se confirme un pago por error, no se pierdan eventos ni quede un pedido inconsistente.",
+      "herramienta": "JUnit 5 con una pasarela SOAP simulada y un broker Artemis real; la sonda de seguridad para la cola de mensajes muertos",
+      "esperado": "Todas las clases con 0 fallos; el timeout configurado es de 5 s y se respeta.",
+      "guion": "Armamos una pasarela falsa que recibe el pedido y no contesta. La venta queda pendiente, no pagada, y no se filtra ningún error interno.",
+      "clases": ["SoapTimeoutSecI01Test", "PagosSoapTest", "BrokerResilienceTest", "BrokerSecurityTest", "VentaEventsJmsTest"],
+      "tareas": ["backend-resiliencia", "sonda", "concurrencia"],
+      "evidencia": [{ "etiqueta": "Carpeta de reportes Surefire (XML)", "clave": "surefire", "ruta": "" }]
+    },
+    {
+      "id": "escaneos", "numero": 10, "titulo": "Escaneos de seguridad", "tipo": "ci_jobs",
+      "que": "Búsqueda de secretos en todo el historial, dependencias vulnerables, escaneo de la API y de la tienda, contrato contra el OpenAPI y accesibilidad.",
+      "por_que": "Las vulnerabilidades también vienen de afuera: librerías con fallas conocidas o un secreto subido por error. Se revisan solas, incluso sin cambios de código.",
+      "herramienta": "gitleaks, Trivy, npm audit, OWASP ZAP, Schemathesis y Lighthouse (en el CI); npm audit y la sonda se pueden correr localmente",
+      "esperado": "Los jobs del CI terminan en verde. Localmente, npm audit sin vulnerabilidades altas ni críticas en producción.",
+      "guion": "La mayoría corre en el CI porque necesita Docker. Acá vemos su resultado real y podemos repetir npm audit desde esta máquina.",
+      "tareas": ["npm-audit", "sonda"],
+      "ci_jobs": [
+        { "workflow": "CI", "job": "Escaneo de secretos" },
+        { "workflow": "Seguridad y calidad", "job": "Dependencias vulnerables" },
+        { "workflow": "Seguridad y calidad", "job": "ZAP, contrato OpenAPI y Lighthouse" }
+      ],
+      "evidencia": []
+    },
+    {
+      "id": "pipeline", "numero": 11, "titulo": "Pipeline de GitHub Actions", "tipo": "pipeline",
+      "que": "Los workflows que compilan, prueban y escanean cada cambio, y su historial reciente.",
+      "por_que": "Garantiza que lo que se entrega pasó las mismas pruebas en una máquina limpia, no solo en la de quien lo escribió. El tag de la entrega sale de un CI en verde.",
+      "herramienta": "GitHub Actions (ci.yml y seguridad.yml)",
+      "esperado": "El último run de la rama principal termina en verde.",
+      "guion": "Estos son los runs reales de GitHub, con enlace a cada uno. Se consultan en vivo, sin credenciales.",
+      "tareas": [],
+      "evidencia": []
+    },
+    {
+      "id": "matriz", "numero": 12, "titulo": "Matriz de trazabilidad", "tipo": "matriz",
+      "que": "Qué historia de usuario cubre cada prueba: historia → requisito → casos → pruebas automatizadas.",
+      "por_que": "Demuestra que cada funcionalidad prometida tiene pruebas y que ninguna prueba citada es inventada: el panel verifica cada una contra la última ejecución.",
+      "herramienta": "docs/testing/matriz-de-trazabilidad.md, verificada contra los reportes de Surefire",
+      "esperado": "Cada prueba citada existe y pasa en la última ejecución.",
+      "guion": "No es solo un documento: cada prueba que cita se busca en los reportes reales. Si una no existe o falló, se ve acá.",
+      "tareas": [],
+      "evidencia": [{ "etiqueta": "Matriz de trazabilidad (markdown)", "clave": "docs", "ruta": "matriz-de-trazabilidad.md" }]
+    },
+    {
+      "id": "defectos", "numero": 13, "titulo": "Registro de defectos", "tipo": "defectos",
+      "que": "Los defectos encontrados y cerrados con su causa raíz, y los que siguen abiertos con su mitigación.",
+      "por_que": "La honestidad del informe es una condición eliminatoria: ningún defecto conocido puede quedar sin reportar.",
+      "herramienta": "docs/testing/registro-de-defectos.md",
+      "esperado": "0 defectos bloqueantes o críticos abiertos y como máximo 3 mayores con workaround (criterio de la rúbrica).",
+      "guion": "Mostramos también lo que sigue abierto. Un registro que solo muestra lo cerrado no es creíble.",
+      "tareas": [],
+      "evidencia": [{ "etiqueta": "Registro de defectos (markdown)", "clave": "docs", "ruta": "registro-de-defectos.md" }]
+    }
+  ]
+}
